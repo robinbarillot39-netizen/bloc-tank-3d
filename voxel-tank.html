@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>BLOC TANK 3D — Constructeur, Mode Standard & Conquête Multijoueur</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon points='12,2 21,7 12,12 3,7' fill='%232dd4bf'/%3E%3Cpolygon points='3,7 12,12 12,21 3,16' fill='%230d9488'/%3E%3Cpolygon points='21,7 12,12 12,21 21,16' fill='%23115e59'/%3E%3C/svg%3E" />
   <meta name="description" content="Jeu 3D WebGL accéléré en Rust WebAssembly (terrain, herbe, physique) avec éditeur 3D, mode Standard et mode Conquête Multijoueur." />
@@ -18,8 +18,20 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
+      overscroll-behavior: none;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    @media (max-width: 639px) {
+      #zoomControls, #btnCamMode, #btnFpsMode { display: none !important; }
     }
     #glCanvas, #overlayCanvas {
       position: absolute;
@@ -105,39 +117,39 @@
     }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-screen w-screen overflow-hidden">
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col w-screen overflow-hidden" style="height:100dvh;">
 
   <!-- TOP NAVIGATION & TACTICAL HUD -->
-  <header id="topBar" class="shrink-0 flex items-center justify-between gap-2 px-3 py-2 bg-[var(--card)] border-b border-[var(--border)] z-30 min-h-[48px]">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <div class="flex items-center gap-2 shrink-0">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+  <header id="topBar" class="shrink-0 flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 bg-[var(--card)] border-b border-[var(--border)] z-30 min-h-[46px]">
+    <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 sm:flex-initial">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <polygon points="12,2 21,7 12,12 3,7" fill="#2dd4bf" />
           <polygon points="3,7 12,12 12,21 3,16" fill="#0d9488" />
           <polygon points="21,7 12,12 12,21 21,16" fill="#115e59" />
           <polygon points="12,5 16.5,7.5 12,10 7.5,7.5" fill="#fef08a" />
         </svg>
-        <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-[var(--foreground)] leading-none whitespace-nowrap">BLOC TANK <span class="text-[var(--primary)]">3D</span></h1>
+        <h1 class="hidden md:block text-sm sm:text-base font-extrabold tracking-tight text-[var(--foreground)] leading-none whitespace-nowrap">BLOC TANK <span class="text-[var(--primary)]">3D</span></h1>
       </div>
 
-      <!-- Mode Tabs (Combat / Éditeur) -->
-      <div class="flex items-center shrink-0 rounded-lg bg-[var(--background)] border border-[var(--border)] p-0.5 text-xs">
-        <button id="tabCombat" type="button" class="px-2.5 py-1 rounded-md font-semibold whitespace-nowrap ui-tab-on">
+      <!-- Mode Tabs (horizontally scrollable on narrow phones) -->
+      <div class="flex items-center min-w-0 overflow-x-auto no-scrollbar rounded-lg bg-[var(--background)] border border-[var(--border)] p-0.5 text-[11px] sm:text-xs">
+        <button id="tabCombat" type="button" class="px-2 sm:px-2.5 py-1 rounded-md font-semibold whitespace-nowrap ui-tab-on">
           Standard
         </button>
-        <button id="tabConquest" type="button" class="px-2.5 py-1 rounded-md font-semibold whitespace-nowrap ui-tab-off">
-          Conquête MP
+        <button id="tabConquest" type="button" class="px-2 sm:px-2.5 py-1 rounded-md font-semibold whitespace-nowrap ui-tab-off">
+          Conquête
         </button>
-        <button id="tabDuel" type="button" class="px-2.5 py-1 rounded-md font-semibold whitespace-nowrap ui-tab-off">
+        <button id="tabDuel" type="button" class="px-2 sm:px-2.5 py-1 rounded-md font-semibold whitespace-nowrap ui-tab-off">
           1v1
         </button>
-        <button id="tabBR" type="button" class="px-2.5 py-1 rounded-md font-semibold whitespace-nowrap ui-tab-off">
+        <button id="tabBR" type="button" class="px-2 sm:px-2.5 py-1 rounded-md font-semibold whitespace-nowrap ui-tab-off">
           Royale
         </button>
-        <button id="tabInf" type="button" class="px-2.5 py-1 rounded-md font-semibold whitespace-nowrap ui-tab-off">
+        <button id="tabInf" type="button" class="px-2 sm:px-2.5 py-1 rounded-md font-semibold whitespace-nowrap ui-tab-off">
           Infini
         </button>
-        <button id="tabEditor" type="button" class="px-2.5 py-1 rounded-md font-semibold whitespace-nowrap ui-tab-off">
+        <button id="tabEditor" type="button" class="px-2 sm:px-2.5 py-1 rounded-md font-semibold whitespace-nowrap ui-tab-off">
           Éditeur
         </button>
       </div>
@@ -196,20 +208,20 @@
 
       <!-- Global Leaderboard Button -->
       <button id="btnLeaderboard" type="button" title="Classement général par mode"
-        class="h-8 px-2.5 inline-flex items-center justify-center gap-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs font-bold text-amber-500 whitespace-nowrap hover:border-amber-500">
-        <span>🏆</span><span class="hidden sm:inline">Classement</span>
+        class="h-8 px-2 sm:px-2.5 inline-flex items-center justify-center gap-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs font-bold text-amber-500 whitespace-nowrap hover:border-amber-500">
+        <span>🏆</span><span class="hidden md:inline">Classement</span>
       </button>
 
       <!-- Email Account & Cloud Save Button -->
       <button id="btnAccount" type="button" title="Compte e-mail & sauvegarde automatique"
-        class="h-8 px-2.5 inline-flex items-center justify-center gap-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs font-bold text-[var(--foreground)] whitespace-nowrap hover:border-[var(--primary)]">
-        <span id="accountDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-        <span id="accountBtnLabel" class="max-w-[96px] truncate">Compte</span>
+        class="h-8 px-2 sm:px-2.5 inline-flex items-center justify-center gap-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs font-bold text-[var(--foreground)] whitespace-nowrap hover:border-[var(--primary)]">
+        <span id="accountDot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+        <span id="accountBtnLabel" class="hidden sm:inline max-w-[84px] truncate">Compte</span>
       </button>
 
       <!-- Graphics Quality Toggle (Ultra / Perf) -->
       <button id="btnGraphics" type="button" title="Qualité graphique (Ultra : HDRI, Ombres douces, Réflexions, Volumétrique)"
-        class="h-8 px-2 inline-flex items-center justify-center rounded-md bg-[var(--background)] border border-[var(--border)] text-xs font-bold text-[var(--primary)] whitespace-nowrap hover:opacity-85">
+        class="hidden sm:inline-flex h-8 px-2 items-center justify-center rounded-md bg-[var(--background)] border border-[var(--border)] text-xs font-bold text-[var(--primary)] whitespace-nowrap hover:opacity-85">
         <span id="gfxLabel">Ultra</span>
       </button>
 
@@ -251,22 +263,22 @@
     </div>
 
     <!-- Conquest Mode Top Scoreboard (Blue vs Red + 7 Capture Points A..G) -->
-    <div id="conquestHudBar" class="hidden pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 z-10 max-w-[96vw]">
-      <div class="flex items-center gap-2 sm:gap-3 px-3 py-1.5 rounded-xl border border-[var(--border)] shadow-lg hud-glass" style="background:var(--card);">
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-extrabold text-blue-500">BLEUS</span>
-          <div class="w-16 sm:w-24 h-2.5 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+    <div id="conquestHudBar" class="hidden pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 z-10 max-w-[97vw]">
+      <div class="flex items-center gap-1.5 sm:gap-3 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl border border-[var(--border)] shadow-lg hud-glass" style="background:var(--card);">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <span class="hidden sm:inline text-xs font-extrabold text-blue-500">BLEUS</span>
+          <div class="hidden sm:block w-16 sm:w-24 h-2.5 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
             <div id="conqBarBlue" class="h-full rounded-full bg-blue-500 transition-all duration-150" style="width:0%"></div>
           </div>
-          <span id="conqScoreBlue" class="text-xs sm:text-sm font-mono font-extrabold tabular-nums text-blue-500 min-w-[30px] text-right">0</span>
+          <span id="conqScoreBlue" class="text-xs sm:text-sm font-mono font-extrabold tabular-nums text-blue-500 min-w-[24px] sm:min-w-[30px] text-right">0</span>
         </div>
-        <div id="conqPointsStrip" class="flex items-center gap-1"></div>
-        <div class="flex items-center gap-2">
-          <span id="conqScoreRed" class="text-xs sm:text-sm font-mono font-extrabold tabular-nums text-red-500 min-w-[30px]">0</span>
-          <div class="w-16 sm:w-24 h-2.5 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+        <div id="conqPointsStrip" class="flex items-center gap-0.5 sm:gap-1"></div>
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <span id="conqScoreRed" class="text-xs sm:text-sm font-mono font-extrabold tabular-nums text-red-500 min-w-[24px] sm:min-w-[30px]">0</span>
+          <div class="hidden sm:block w-16 sm:w-24 h-2.5 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
             <div id="conqBarRed" class="h-full rounded-full bg-red-500 transition-all duration-150 ml-auto" style="width:0%"></div>
           </div>
-          <span class="text-xs font-extrabold text-red-500">ROUGES</span>
+          <span class="hidden sm:inline text-xs font-extrabold text-red-500">ROUGES</span>
         </div>
         <div class="w-px h-4 bg-[var(--border)]"></div>
         <span id="conqTimerText" class="text-xs sm:text-sm font-mono font-extrabold tabular-nums text-[var(--foreground)] whitespace-nowrap">5:00</span>
@@ -275,25 +287,25 @@
     </div>
 
     <!-- 1v1 Urban Duel Top Scoreboard HUD -->
-    <div id="duelHudBar" class="hidden pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 z-10 max-w-[96vw]">
-      <div class="flex items-center gap-2.5 sm:gap-3.5 px-3.5 py-1.5 rounded-xl border border-[var(--border)] shadow-lg hud-glass" style="background:var(--card);">
-        <div class="flex items-center gap-2">
-          <span id="duelSelfLabel" class="text-xs font-extrabold text-blue-500 whitespace-nowrap">VOUS</span>
-          <div class="w-16 sm:w-24 h-2.5 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+    <div id="duelHudBar" class="hidden pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 z-10 max-w-[97vw]">
+      <div class="flex items-center gap-2 sm:gap-3.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-xl border border-[var(--border)] shadow-lg hud-glass" style="background:var(--card);">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <span id="duelSelfLabel" class="text-[11px] sm:text-xs font-extrabold text-blue-500 whitespace-nowrap">VOUS</span>
+          <div class="w-10 sm:w-24 h-2 sm:h-2.5 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
             <div id="duelHpBlue" class="h-full rounded-full bg-blue-500 transition-all duration-150" style="width:100%"></div>
           </div>
-          <span id="duelScoreBlue" class="text-sm sm:text-base font-mono font-extrabold tabular-nums text-blue-500 min-w-[16px] text-center">0</span>
+          <span id="duelScoreBlue" class="text-sm sm:text-base font-mono font-extrabold tabular-nums text-blue-500 min-w-[14px] text-center">0</span>
         </div>
-        <div class="flex flex-col items-center leading-none px-1">
+        <div class="flex flex-col items-center leading-none px-0.5 sm:px-1">
           <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-500">1v1</span>
-          <span id="duelRoundLabel" class="text-[10px] font-mono text-[var(--muted-foreground)] whitespace-nowrap mt-0.5">Manche 1 • Premier à 3</span>
+          <span id="duelRoundLabel" class="hidden sm:inline text-[10px] font-mono text-[var(--muted-foreground)] whitespace-nowrap mt-0.5">Manche 1 • Premier à 3</span>
         </div>
-        <div class="flex items-center gap-2">
-          <span id="duelScoreRed" class="text-sm sm:text-base font-mono font-extrabold tabular-nums text-red-500 min-w-[16px] text-center">0</span>
-          <div class="w-16 sm:w-24 h-2.5 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <span id="duelScoreRed" class="text-sm sm:text-base font-mono font-extrabold tabular-nums text-red-500 min-w-[14px] text-center">0</span>
+          <div class="w-10 sm:w-24 h-2 sm:h-2.5 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
             <div id="duelHpRed" class="h-full rounded-full bg-red-500 transition-all duration-150 ml-auto" style="width:100%"></div>
           </div>
-          <span id="duelOppLabel" class="text-xs font-extrabold text-red-500 whitespace-nowrap">BOT TACTIQUE</span>
+          <span id="duelOppLabel" class="text-[11px] sm:text-xs font-extrabold text-red-500 whitespace-nowrap max-w-[70px] sm:max-w-none truncate">BOT TACTIQUE</span>
         </div>
       </div>
       <div id="duelRoomBadge" class="hidden px-2.5 py-0.5 rounded-full border border-[var(--border)] text-[11px] font-mono font-bold text-[var(--primary)] shadow hud-glass" style="background:var(--card);"></div>
@@ -346,16 +358,16 @@
       <div id="infRoomBadge" class="hidden px-2.5 py-0.5 rounded-full border border-emerald-500/50 text-[11px] font-mono font-bold text-emerald-500 shadow hud-glass" style="background:var(--card);"></div>
     </div>
 
-    <!-- Infinite Mode Salvage & Grafting Dock (Bottom-Center) -->
-    <div id="infLootDock" class="hidden pointer-events-auto absolute bottom-14 left-1/2 -translate-x-1/2 z-10 max-w-[94vw] rounded-2xl border border-emerald-500/45 shadow-xl hud-glass px-3 py-2 flex flex-col gap-1.5" style="background:var(--card);">
-      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+    <!-- Infinite Mode Salvage & Grafting Dock (Top-below-HUD on phones, Bottom-Center on PC) -->
+    <div id="infLootDock" class="hidden pointer-events-auto absolute top-16 sm:top-auto sm:bottom-14 left-1/2 -translate-x-1/2 z-10 max-w-[94vw] rounded-2xl border border-emerald-500/45 shadow-xl hud-glass px-2.5 sm:px-3 py-1.5 sm:py-2 flex flex-col gap-1" style="background:var(--card);">
+      <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-[11px]">
         <span class="font-extrabold uppercase tracking-wider text-emerald-500 whitespace-nowrap">Pillage d'épaves</span>
         <div class="flex items-center gap-1.5">
           <button id="btnInfGraftAll" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold hover:opacity-90 whitespace-nowrap">Greffer [G]</button>
           <button id="btnInfAutoGraft" type="button" class="px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] font-semibold text-[var(--foreground)] hover:border-emerald-500 whitespace-nowrap">Auto-greffe : OFF</button>
         </div>
       </div>
-      <div id="infLootList" class="flex flex-wrap items-center gap-1.5 min-h-[26px]"></div>
+      <div id="infLootList" class="flex flex-wrap items-center gap-1.5 min-h-[24px]"></div>
     </div>
 
     <!-- Split-Screen Center Divider & Per-Player Badges -->
@@ -393,8 +405,8 @@
     </div>
 
     <!-- Bottom Combat HUD (Dash + Active Upgrades) -->
-    <div id="bottomHud" class="hidden pointer-events-none absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 z-10">
-      <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--card)]/88 border border-[var(--border)] hud-glass text-xs">
+    <div id="bottomHud" class="hidden pointer-events-none absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 z-10 safe-bottom">
+      <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--card)]/88 border border-[var(--border)] hud-glass text-xs">
         <span class="font-semibold text-[var(--foreground)]">Boost</span>
         <div class="w-16 h-2 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
           <div id="dashBar" class="h-full rounded-full transition-all duration-75" style="width:100%; background:#f59e0b;"></div>
@@ -404,25 +416,35 @@
       <div id="activeUpgradesBar" class="flex flex-wrap justify-end gap-1.5 max-w-[50%] sm:mr-44"></div>
     </div>
 
-    <!-- Touch Controls (Combat on touch devices) -->
-    <div id="touchControls" class="hidden absolute inset-0 pointer-events-none z-10">
-      <div id="joyMoveZone" class="pointer-events-auto absolute bottom-14 left-5 w-28 h-28 rounded-full border-2 border-[var(--foreground)]/25 bg-[var(--card)]/35 flex items-center justify-center">
-        <div id="joyMoveKnob" class="w-11 h-11 rounded-full bg-[var(--foreground)]/50 shadow"></div>
+    <!-- Touch Controls (Combat on phones & tablets) -->
+    <div id="touchControls" class="hidden absolute inset-0 pointer-events-none z-10 safe-bottom">
+      <div id="joyMoveZone" class="pointer-events-auto absolute bottom-5 left-4 w-28 h-28 sm:w-32 sm:h-32 rounded-full border-2 border-[var(--foreground)]/30 bg-[var(--card)]/40 hud-glass flex items-center justify-center shadow-lg">
+        <span class="pointer-events-none absolute bottom-2 text-[9px] font-extrabold uppercase tracking-wider text-[var(--foreground)]/55">DÉPL.</span>
+        <div id="joyMoveKnob" class="w-12 h-12 rounded-full bg-[var(--foreground)]/60 shadow-md"></div>
       </div>
-      <div id="joyAimZone" class="pointer-events-auto absolute bottom-14 right-5 w-28 h-28 rounded-full border-2 border-amber-500/40 bg-[var(--card)]/35 flex items-center justify-center">
-        <div id="joyAimKnob" class="w-11 h-11 rounded-full bg-amber-500/70 shadow"></div>
+      <div id="joyAimZone" class="pointer-events-auto absolute bottom-5 right-4 w-28 h-28 sm:w-32 sm:h-32 rounded-full border-2 border-amber-500/50 bg-[var(--card)]/40 hud-glass flex items-center justify-center shadow-lg">
+        <span class="pointer-events-none absolute bottom-2 text-[9px] font-extrabold uppercase tracking-wider text-amber-500/80">TIRER</span>
+        <div id="joyAimKnob" class="w-12 h-12 rounded-full bg-amber-500/80 shadow-md"></div>
       </div>
-      <button id="btnTouchDash" type="button" class="pointer-events-auto absolute bottom-44 right-6 px-3.5 py-2 rounded-full bg-amber-500 text-stone-950 font-bold text-xs shadow-md active:scale-95">
-        BOOST
-      </button>
+      <div class="pointer-events-none absolute bottom-36 sm:bottom-40 right-4 flex flex-col items-end gap-2">
+        <button id="btnTouchGraft" type="button" class="hidden pointer-events-auto px-3.5 py-2 rounded-full bg-emerald-600 text-white font-extrabold text-xs shadow-lg active:scale-95">
+          GREFFER
+        </button>
+        <button id="btnTouchFps" type="button" class="pointer-events-auto px-3 py-1.5 rounded-full bg-[var(--card)]/85 border border-[var(--border)] text-[var(--foreground)] font-bold text-[11px] shadow-md hud-glass active:scale-95">
+          1ère Pers.
+        </button>
+        <button id="btnTouchDash" type="button" class="pointer-events-auto px-4 py-2.5 rounded-full bg-amber-500 text-stone-950 font-extrabold text-xs shadow-lg active:scale-95">
+          BOOST
+        </button>
+      </div>
     </div>
 
     <!-- ===================================================================== -->
     <!-- MODE ÉDITEUR 3D (GARAGE / CONSTRUCTEUR DE CHAR)                        -->
     <!-- ===================================================================== -->
-    <div id="editorUI" class="hidden absolute inset-0 pointer-events-none z-20 flex-col justify-between p-3 gap-2.5">
+    <div id="editorUI" class="hidden absolute inset-0 pointer-events-none z-20 flex-col justify-between p-2 sm:p-3 gap-2 safe-bottom">
       <!-- Top Row: Camera Hints (left) + Compact Tank Stats & Launch Panel (right) -->
-      <div class="flex items-start justify-between gap-2.5 min-h-0 flex-1 pointer-events-none">
+      <div class="flex items-start justify-between gap-2 min-h-0 flex-1 pointer-events-none">
         <!-- Top-Left Camera & Controls Pill -->
         <div class="hidden md:flex flex-wrap items-center gap-2.5 px-3 py-1.5 rounded-xl bg-[var(--card)]/90 border border-[var(--border)] hud-glass text-xs text-[var(--muted-foreground)] max-w-lg">
           <span class="font-bold text-[var(--primary)]">Atelier 3D</span>
@@ -431,8 +453,16 @@
           <span><span class="kbd">Molette</span> Zoom</span>
         </div>
 
+        <!-- Mobile Editor Floating Toggle for Stats/Presets Drawer -->
+        <div class="md:hidden pointer-events-auto flex items-center gap-1.5 ml-auto">
+          <button id="btnToggleEditorStats" type="button"
+            class="px-3 py-1.5 rounded-xl bg-[var(--card)]/92 border border-[var(--border)] shadow-lg hud-glass text-xs font-bold text-[var(--foreground)]">
+            Fiche & Budget
+          </button>
+        </div>
+
         <!-- Top-Right Panel: Live Stats, Presets & Launch -->
-        <aside class="pointer-events-auto ml-auto w-56 sm:w-64 max-h-full overflow-y-auto slim-scroll rounded-2xl bg-[var(--card)]/92 border border-[var(--border)] shadow-xl hud-glass p-3.5 space-y-3">
+        <aside id="editorStatsPanel" class="hidden md:block pointer-events-auto ml-auto w-56 sm:w-64 max-h-full overflow-y-auto slim-scroll rounded-2xl bg-[var(--card)]/92 border border-[var(--border)] shadow-xl hud-glass p-3 sm:p-3.5 space-y-2.5 sm:space-y-3">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-extrabold uppercase tracking-wider text-[var(--foreground)]">Fiche du Char</span>
             <span id="edBlockCount" class="text-xs font-mono font-bold tabular-nums px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">0/120</span>
@@ -1696,6 +1726,10 @@
       const joyAimZone = document.getElementById("joyAimZone");
       const joyAimKnob = document.getElementById("joyAimKnob");
       const btnTouchDash = document.getElementById("btnTouchDash");
+      const btnTouchFps = document.getElementById("btnTouchFps");
+      const btnTouchGraft = document.getElementById("btnTouchGraft");
+      const btnToggleEditorStats = document.getElementById("btnToggleEditorStats");
+      const editorStatsPanel = document.getElementById("editorStatsPanel");
 
       // =========================================================================
       // 3. ADAPTIVE LIGHT / DARK 3D THEME PALETTE
@@ -11320,13 +11354,17 @@
         tabEditor.className   = tabBase + "ui-tab-off";
 
         renderActiveUpgradeBadges();
-        if (!isSplit && ("ontouchstart" in window || navigator.maxTouchPoints > 0)) {
+        const isTouchDevice = "ontouchstart" in window || navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+        if (!isSplit && isTouchDevice) {
           touchControls.classList.remove("hidden");
           state.touch.active = true;
+        } else {
+          touchControls.classList.add("hidden");
         }
+        if (btnTouchGraft) btnTouchGraft.classList.toggle("hidden", !isInf);
         if (isConq) {
           updateConquestHud();
-          showWaveBanner("MODE CONQUÊTE — 7 POINTS", "Prenez le contrôle de la ville et de la campagne (1000 pts)");
+          showWaveBanner("MODE CONQUÊTE — 5 MINUTES", "Prenez le contrôle des 7 points : l'équipe avec le plus de points gagne !");
         } else if (isDuel) {
           updateDuelHud();
           showWaveBanner("DUEL 1V1 URBAIN — MANCHE 1", `Contre ${state.duel.oppName} • Premier à ${state.duel.limit} victoires`);
@@ -11761,8 +11799,99 @@
         zone.addEventListener("touchcancel", end);
       }
       bindJoystick(joyMoveZone, joyMoveKnob, (x, y) => { state.touch.moveX = x; state.touch.moveY = y; }, () => { state.touch.moveX = 0; state.touch.moveY = 0; });
-      bindJoystick(joyAimZone, joyAimKnob, (x, y) => { state.touch.aimX = x; state.touch.aimY = y; state.touch.firing = Math.hypot(x, y) > 0.35; }, () => { state.touch.firing = false; });
-      btnTouchDash.addEventListener("touchstart", (e) => { e.preventDefault(); triggerDash(); }, { passive: false });
+      bindJoystick(joyAimZone, joyAimKnob, (x, y) => { state.touch.aimX = x; state.touch.aimY = y; state.touch.firing = Math.hypot(x, y) > 0.32; }, () => { state.touch.firing = false; });
+      btnTouchDash.addEventListener("touchstart", (e) => { e.preventDefault(); ensureAudio(); triggerDash(); }, { passive: false });
+      btnTouchDash.addEventListener("click", () => { ensureAudio(); triggerDash(); });
+      if (btnTouchFps) {
+        btnTouchFps.addEventListener("touchstart", (e) => { e.preventDefault(); ensureAudio(); toggleFpsMode(); }, { passive: false });
+        btnTouchFps.addEventListener("click", () => { ensureAudio(); toggleFpsMode(); });
+      }
+      if (btnTouchGraft) {
+        btnTouchGraft.addEventListener("touchstart", (e) => { e.preventDefault(); ensureAudio(); graftAllSalvage(); }, { passive: false });
+        btnTouchGraft.addEventListener("click", () => { ensureAudio(); graftAllSalvage(); });
+      }
+      if (btnToggleEditorStats && editorStatsPanel) {
+        btnToggleEditorStats.addEventListener("click", () => {
+          const isHidden = editorStatsPanel.classList.contains("hidden");
+          editorStatsPanel.classList.toggle("hidden", !isHidden);
+          btnToggleEditorStats.textContent = isHidden ? "Masquer Fiche" : "Fiche & Budget";
+        });
+      }
+
+      // Auto-reveal touch controls if the user touches the screen during combat
+      window.addEventListener("touchstart", () => {
+        if (state.mode === "playing" && !(state.gameType === "conquest" && state.mpMode === "split")) {
+          if (touchControls.classList.contains("hidden")) {
+            touchControls.classList.remove("hidden");
+            state.touch.active = true;
+          }
+        }
+      }, { passive: true });
+
+      // Mobile 3D Editor & Combat Touch Gestures on Canvas (1-finger tap=place/erase, 1-finger drag=orbit, 2-finger pinch=zoom)
+      let touchNav = { mode: "none", x0: 0, y0: 0, lx: 0, ly: 0, moved: false, pinchD: 0 };
+      glCanvas.addEventListener("touchstart", (e) => {
+        if (state.mode !== "editor" && state.mode !== "playing") return;
+        e.preventDefault();
+        ensureAudio();
+        if (e.touches.length === 2) {
+          const t0 = e.touches[0], t1 = e.touches[1];
+          touchNav.mode = "pinch";
+          touchNav.pinchD = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+          touchNav.moved = true;
+        } else if (e.touches.length === 1 && state.mode === "editor") {
+          const t = e.touches[0];
+          touchNav.mode = "orbit";
+          touchNav.x0 = touchNav.lx = t.clientX;
+          touchNav.y0 = touchNav.ly = t.clientY;
+          touchNav.moved = false;
+          const r = glCanvas.getBoundingClientRect();
+          state.mouse.x = t.clientX - r.left;
+          state.mouse.y = t.clientY - r.top;
+        }
+      }, { passive: false });
+
+      glCanvas.addEventListener("touchmove", (e) => {
+        if (state.mode !== "editor" && state.mode !== "playing") return;
+        e.preventDefault();
+        if (e.touches.length === 2 && touchNav.mode === "pinch") {
+          const t0 = e.touches[0], t1 = e.touches[1];
+          const d = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+          if (touchNav.pinchD > 10) {
+            const ratio = Math.max(0.85, Math.min(1.18, touchNav.pinchD / d));
+            applyZoomFactor(ratio);
+          }
+          touchNav.pinchD = d;
+        } else if (e.touches.length === 1 && touchNav.mode === "orbit" && state.mode === "editor") {
+          const t = e.touches[0];
+          const dx = t.clientX - touchNav.lx;
+          const dy = t.clientY - touchNav.ly;
+          touchNav.lx = t.clientX; touchNav.ly = t.clientY;
+          if (Math.hypot(t.clientX - touchNav.x0, t.clientY - touchNav.y0) > 10) touchNav.moved = true;
+          if (touchNav.moved) {
+            state.ed.yaw -= dx * 0.008;
+            state.ed.pitch = Math.max(0.16, Math.min(1.38, state.ed.pitch + dy * 0.007));
+          }
+        }
+      }, { passive: false });
+
+      glCanvas.addEventListener("touchend", (e) => {
+        if (state.mode === "editor" && touchNav.mode === "orbit" && !touchNav.moved && e.changedTouches.length > 0) {
+          const t = e.changedTouches[0];
+          const r = glCanvas.getBoundingClientRect();
+          state.mouse.x = t.clientX - r.left;
+          state.mouse.y = t.clientY - r.top;
+          updateEditorRayHover();
+          if (state.ed.tool === "build" && state.ed.hoverPlace) {
+            editorPlaceAt(state.ed.hoverPlace.x, state.ed.hoverPlace.y, state.ed.hoverPlace.z);
+          } else if (state.ed.tool === "erase" && state.ed.hoverBlock) {
+            editorEraseAt(state.ed.hoverBlock.x, state.ed.hoverBlock.y, state.ed.hoverBlock.z);
+          } else if (state.ed.tool === "paint" && state.ed.hoverBlock) {
+            editorPaintAt(state.ed.hoverBlock.x, state.ed.hoverBlock.y, state.ed.hoverBlock.z);
+          }
+        }
+        if (e.touches.length === 0) touchNav.mode = "none";
+      }, { passive: true });
 
       // Editor UI buttons
       function doUndo() {
