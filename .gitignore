@@ -1,0 +1,17 @@
+# Rust build artifacts
+target/
+**/*.rs.bk
+
+# Runtime server data & secrets
+.env
+.env.*
+*.tsv
+accounts.tsv
+sessions.tsv
+leaderboard.tsv
+*.key
+*.pem
+
+# OS / Editor
+.DS_Store
+Thumbs.db
